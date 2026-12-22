@@ -27,11 +27,12 @@ a reusable ecosystem-wide chunked downloader (e.g. niquests-based) later.
 """
 
 import warnings
+from os import environ
 from pathlib import Path
 
 import pooch
 
-from astar_utils.cache_dir import find_cached_file
+from astar_utils.cache_dir import find_cached_file, SIM_DATA_CI_ENV
 
 from .configuration import config, __data_dir__
 
@@ -43,9 +44,20 @@ __all__ = [
 ]
 
 
+def _get_registry_cache_dir() -> Path:
+    """Return the directory pooch should manage for the registry files.
+
+    This is the configured cache directory, except in ScopeSim_Data's own CI,
+    where downloads need to end up in the data bundle (like the SVO filters do)
+    for ``fetch_data_file`` to later find them there.
+    """
+    if environ.get(SIM_DATA_CI_ENV):
+        return config.write_cache_dir
+    return config.cache_dir
+
 
 retriever = pooch.create(
-    path=config.cache_dir,
+    path=_get_registry_cache_dir(),
     base_url=config.database_url,
     retry_if_failed=config.retry,
 )
