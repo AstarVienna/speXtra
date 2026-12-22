@@ -69,6 +69,7 @@ build-backend = "poetry.core.masonry.api"
 addopts = "--strict-markers"
 markers = [
     "webtest: marks tests as requiring network (deselect with '-m \"not webtest\"')",
+    "remote_data(*files): marks tests as requiring real database files; treated as webtest unless ScopeSim_Data provides all of them",
 ]
 filterwarnings = [
     "error",

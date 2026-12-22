@@ -1,11 +1,14 @@
 # -*- coding: utf-8 -*-
 """Pytest setup and global fixtures.
 
-Tests fall into two categories:
+Tests fall into three categories:
 
 - By default, tests must not use the network. This is enforced: any request to
   something other than the local machine raises an error. Tests that need files
   which are not part of this repository can use the ``fake_remote`` fixture.
+- Tests marked ``remote_data(*files)`` need the *real* content of files from the
+  database. If ScopeSim_Data is installed and contains all of those files, they
+  are run as normal offline tests, otherwise they are treated as ``webtest``.
 - Tests marked ``webtest`` may use the network.
 """
 
@@ -14,6 +17,7 @@ import io
 import sys
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlparse
 
 import numpy as np
@@ -22,6 +26,7 @@ import requests
 from astropy.io import fits
 
 import astar_utils.cache_dir
+from astar_utils.cache_dir import find_cached_file
 
 from spextra import downloads, spextra_database
 from spextra.configuration import config, __data_dir__
@@ -30,6 +35,25 @@ from . import PATH_HERE
 
 REPO_DATABASE = PATH_HERE.parent.parent / "database"
 SVO_FILTER_DIR = __data_dir__ / "svo"
+
+
+def _is_available_offline(filename: str) -> bool:
+    try:
+        find_cached_file(Path(filename), config.package_name,
+                         extra_dirs=[__data_dir__], include_home_cache=False)
+    except FileNotFoundError:
+        return False
+    return True
+
+
+# Needs to run before pytest evaluates the "-m" option.
+@pytest.hookimpl(tryfirst=True)
+def pytest_collection_modifyitems(items):
+    """Treat ``remote_data`` tests as ``webtest`` if any file is missing."""
+    for item in items:
+        marker = item.get_closest_marker("remote_data")
+        if marker and not all(map(_is_available_offline, marker.args)):
+            item.add_marker("webtest")
 
 
 # This is a hook and not an autouse fixture to also include the setup of
