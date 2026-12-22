@@ -37,12 +37,14 @@ class TestPassbandInstances:
         assert isinstance(passband, SpectralElement)
         assert fake_remote.requests == ["filter_systems/etc/U.dat"]
 
-    @pytest.mark.webtest
-    def test_svo(self):
+    def test_svo(self, fake_remote):
         """Test downloading from SVO."""
-        # Use a file that is not stored in this repository.
-        # passband = Passband("Paranal/HAWKI.Ks")
-        passband = Passband("F110W")
+        passband = Passband("g")
+        assert isinstance(passband, SpectralElement)
+        assert fake_remote.requests == ["SLOAN/SDSS.g"]
+
+    def test_svo_bundled(self):
+        passband = Passband("Paranal/HAWKI.Ks")
         assert isinstance(passband, SpectralElement)
 
     def test_database(self, fake_remote):
@@ -62,7 +64,6 @@ class TestPassbandInstances:
         assert isinstance(passband, SpectralElement)
 
 
-@pytest.mark.webtest
 class TestSpextrumInstances:
     """
     This class tests whether each method return the correct instances
@@ -88,6 +89,7 @@ class TestSpextrumInstances:
         sp2 = spec.add_abs_lines([5000, 6000], [15, 20], [10, 12])
         assert isinstance(sp2, Spextrum)
 
+    @pytest.mark.usefixtures("fake_remote")  # for vega
     @pytest.mark.parametrize("unit", [u.mag, u.STmag, u.ABmag])
     @pytest.mark.parametrize("waves", [np.arange(1e4, 2.7e4, 100) * u.AA, None])
     def test_flat_spectrum(self, unit, waves):
@@ -107,7 +109,8 @@ class TestSpextrumInstances:
         assert isinstance(sp, Spextrum)
 
     def test_scale_to_magnitude(self, spec):
-        sp2 = spec.scale_to_magnitude(amplitude=15*u.ABmag, filter_curve="g")
+        sp2 = spec.scale_to_magnitude(
+            amplitude=15*u.ABmag, filter_curve="SLOAN/SDSS.rprime_filter")
         assert isinstance(sp2, Spextrum)
 
     def test_rebin_spectra(self, spec):
@@ -119,53 +122,48 @@ class TestSpextrumInstances:
 
     def test_get_magnitude(self):
         sp = Spextrum("pickles/a0v")
-        mag = sp.get_magnitude("elt/micado/Y", system_name="AB")
+        mag = sp.get_magnitude("Paranal/HAWKI.J", system_name="AB")
         assert isinstance(mag, u.Quantity)
 
-    @pytest.mark.webtest
     def test_black_body_spectrum(self, bb_spec):
         assert isinstance(bb_spec, Spextrum)
 
-    @pytest.mark.webtest
     def test_black_body_spectrum_units(self):
         bb = Spextrum.black_body_spectrum(
             temperature=9500*u.K,
             amplitude=0*u.ABmag,
-            filter_curve="V",
+            filter_curve="Generic/Bessell.V",
             waves=np.arange(3e3, 8e3, 100) * u.AA,
         )
         assert isinstance(bb, Spextrum)
         bb = Spextrum.black_body_spectrum(
             temperature=9500*u.K,
             amplitude=0*u.ABmag,
-            filter_curve="V",
+            filter_curve="Generic/Bessell.V",
             waves=None,
         )
         assert isinstance(bb, Spextrum)
 
-    @pytest.mark.webtest
     def test_powerlaw_units(self):
         spec = Spextrum.powerlaw(
             x_0=9500*u.AA,
             amplitude=0*u.ABmag,
-            filter_curve="V",
+            filter_curve="Generic/Bessell.V",
             waves=np.arange(3e3, 8e3, 100) * u.AA,
         )
         assert isinstance(spec, Spextrum)
         spec = Spextrum.powerlaw(
             x_0=9500*u.AA,
             amplitude=0*u.ABmag,
-            filter_curve="V",
+            filter_curve="Generic/Bessell.V",
             waves=None,
         )
         assert isinstance(spec, Spextrum)
 
-    @pytest.mark.webtest
     def test_photons_in_range(self, bb_spec):
         counts = bb_spec.photons_in_range(wmin=4000, wmax=5000)
         assert isinstance(counts, u.Quantity)
 
-    @pytest.mark.webtest
     def test_smooth(self, bb_spec):
         # Note: The previous value throws am undersampling warning. Since this
         #       test is only about isinstance, just use a value that doesn't.
@@ -175,19 +173,19 @@ class TestSpextrumInstances:
         sp2 = bb_spec.smooth(150*(u.km / u.s))
         assert isinstance(sp2, Spextrum)
 
-    @pytest.mark.webtest
-    def test_redden(self, bb_spec):
+    def test_redden(self, bb_spec, fake_remote):
         sp2 = bb_spec.redden("calzetti/starburst", Ebv=0.1)
         assert isinstance(sp2, Spextrum)
 
-    def test_deredden(self, bb_spec):
-        sp2 = bb_spec.redden("gordon/smc_bar", Ebv=0.1)
+    def test_deredden(self, bb_spec, fake_remote):
+        sp2 = bb_spec.deredden("gordon/smc_bar", Ebv=0.1)
         assert isinstance(sp2, Spextrum)
 
-    def testing_nesting(self, spec):
+    def test_nesting(self, spec, fake_remote):
         sp = (
             spec.redshift(z=1)
-            .scale_to_magnitude(amplitude=15*u.ABmag, filter_curve="g")
+            .scale_to_magnitude(amplitude=15*u.ABmag,
+                                filter_curve="SLOAN/SDSS.rprime_filter")
             .redden("calzetti/starburst", Ebv=0.1)
         )
         assert isinstance(sp, Spextrum)
@@ -217,7 +215,7 @@ class TestSpextrum:
 
         npt.assert_allclose(np.mean(flux1 / flux2), 10**0.4)
 
-    @pytest.mark.webtest
+    @pytest.mark.usefixtures("fake_remote")  # for vega
     @pytest.mark.parametrize("unit", [u.mag, u.ABmag, u.STmag])
     def test_correct_scaling(self, unit, spec):
         sp1 = spec.scale_to_magnitude(
@@ -232,7 +230,18 @@ class TestSpextrum:
 
         npt.assert_allclose(np.mean(flux1 / flux2), 10**0.4)
 
-    @pytest.mark.webtest
+    @pytest.mark.parametrize("sign, method",
+                             [(-1, "redden"), (1, "deredden")])
+    def test_reddening_changes_flux(self, bb_spec, fake_remote, sign, method):
+        sp2 = getattr(bb_spec, method)("calzetti/starburst", Ebv=0.1)
+        waves = np.arange(3000, 8000, 100) * u.AA
+        expected = 10**(sign * 0.4 * fake_remote.EXTINCTION * 0.1)
+        npt.assert_allclose(sp2(waves) / bb_spec(waves), expected)
+
+    @pytest.mark.remote_data(
+        *(f"filter_systems/etc/{filt}.dat" for filt in "UBVRIJH"),
+        "libraries/ref/vega.fits",
+    )
     @pytest.mark.parametrize("filt", ["U", "B", "V", "R", "I", "J", "H", "Ks"])
     def test_vega2ab(self, filt):
         """
@@ -267,7 +276,14 @@ class TestSpextrum:
 
         npt.assert_allclose(diff, ab2vega[filt], atol=0.15)
 
-    @pytest.mark.webtest
+    @pytest.mark.remote_data(
+        "filter_systems/etc/J.dat",
+        "filter_systems/elt/micado/J.dat",
+        "filter_systems/elt/micado/Ks.dat",
+        "libraries/ref/vega.fits",
+        "libraries/ref/sunHR.fits",
+        "libraries/brown/NGC5992.dat",
+    )
     @pytest.mark.parametrize("spec_name", ["vega", "sun", "brown/NGC5992"])
     @pytest.mark.parametrize(
         "filters",
