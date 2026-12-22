@@ -51,6 +51,8 @@ retriever = pooch.create(
 )
 retriever.load_registry(config.registry_file)
 
+SVO_URL = "http://svo2.cab.inta-csic.es/theory/fps3/fps.php"
+
 
 def fetch_data_file(filename: str, **kwargs) -> Path:
     """Return a registry data file, preferring trusted local copies.
@@ -120,10 +122,7 @@ def download_svo_filter(filter_name):
         )
     except FileNotFoundError:
         target = config.write_cache_dir / relpath
-        origin = (
-            "http://svo2.cab.inta-csic.es/theory/fps3/"
-            f"fps.php?ID={filter_name}"
-        )
+        origin = f"{SVO_URL}?ID={filter_name}"
         local_path = Path(
             pooch.retrieve(
                 origin, known_hash=None, fname=target.name, path=target.parent
