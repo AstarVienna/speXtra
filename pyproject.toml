@@ -31,7 +31,7 @@ dependencies = [
 
 [project.urls]
 Repository = "https://github.com/AstarVienna/speXtra"
-Documentation = "https://spextra.readthedocs.io/en/stable/"
+Documentation = "https://spextra.readthedocs.io/stable/"
 "Bug Tracker" = "https://github.com/AstarVienna/speXtra/issues"
 Changelog = "https://github.com/AstarVienna/speXtra/blob/main/CHANGELOG.md"
 
