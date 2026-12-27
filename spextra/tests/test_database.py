@@ -5,6 +5,9 @@ import urllib
 import pytest
 import yaml
 
+from astar_utils.cache_dir import SIM_DATA_CI_ENV
+
+from spextra import downloads
 from spextra.database import DefaultData
 from spextra.libraries import SpecLibrary
 from spextra.configuration import config
@@ -67,3 +70,14 @@ class TestSpecLibrary:
             with subtests.test(library=library_name):
                 lib = SpecLibrary(library_name)
                 assert hasattr(lib, attribute)
+
+
+class TestRegistryCacheDir:
+    def test_default(self, monkeypatch):
+        monkeypatch.delenv(SIM_DATA_CI_ENV, raising=False)
+        assert downloads._get_registry_cache_dir() == config.cache_dir
+
+    def test_scopesim_data_ci(self, monkeypatch, tmp_path):
+        monkeypatch.setenv(SIM_DATA_CI_ENV, "1")
+        monkeypatch.setattr(config, "_write_cache_dir", tmp_path)
+        assert downloads._get_registry_cache_dir() == tmp_path
