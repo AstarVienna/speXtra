@@ -8,8 +8,8 @@ import yaml
 from astar_utils.cache_dir import SIM_DATA_CI_ENV
 
 from spextra import downloads
-from spextra.database import DefaultData
-from spextra.libraries import SpecLibrary
+from spextra.database import DefaultData, spextra_database
+from spextra.libraries import ExtCurvesLibrary, FilterSystem, SpecLibrary
 from spextra.configuration import config
 
 
@@ -50,6 +50,21 @@ class TestDefaultData:
     @pytest.mark.parametrize("attr", ["filters", "extcurves", "spectra"])
     def test_attrs(self, attr, mock_defaultdata):
         assert hasattr(mock_defaultdata, attr)
+
+
+@pytest.mark.parametrize(
+    "library_class", [SpecLibrary, FilterSystem, ExtCurvesLibrary]
+)
+def test_library_str(library_class, subtests):
+    for name in spextra_database[library_class.db_dir]:
+        with subtests.test(library=name):
+            library = library_class(name)
+            text = str(library)
+            assert name in text
+            assert ("wave_unit:" in text) == ("wave_unit" in library.read_kwargs)
+            assert ("flux_unit:" in text) == (
+                library_class is SpecLibrary and "flux_unit" in library.read_kwargs
+            )
 
 
 class TestSpecLibrary:

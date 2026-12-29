@@ -66,6 +66,13 @@ class Library(Mapping):
             read_kwargs = self._validate_units(read_kwargs)
         return read_kwargs
 
+    def _format_units(self, *keys: str) -> str:
+        """List only units provided by the library, not those stored in FITS."""
+        return "".join(
+            f"  {key}: {self.read_kwargs[key]}\n"
+            for key in keys if key in self.read_kwargs
+        )
+
     @staticmethod
     def _validate_units(read_kwargs: dict) -> dict:
         for key in ("wave_unit", "flux_unit"):
@@ -207,8 +214,7 @@ class SpecLibrary(Library):
         outstr = (
             f"Spectral Library '{self.name}': {self.title}\n"
             f"  spectral coverage: {', '.join(self.spectral_coverage)}\n"
-            f"  wave_unit: {self.read_kwargs['wave_unit']}\n"
-            f"  flux_unit: {self.read_kwargs['flux_unit']}\n"
+            f"{self._format_units('wave_unit', 'flux_unit')}"
             f"  Templates: {', '.join(self.keys())}"
         )
         return outstr
@@ -293,7 +299,7 @@ class FilterSystem(Library):
         outstr = (
             f"Filter system '{self.name}': {self.title}\n"
             f"  spectral coverage: {', '.join(self.spectral_coverage)}\n"
-            f"  wave_unit: {self.read_kwargs['wave_unit']}\n"
+            f"{self._format_units('wave_unit')}"
             f"  filters: {', '.join(filters)}"
         )
         return outstr
@@ -349,7 +355,7 @@ class ExtCurvesLibrary(Library):
         """Return str(self)."""
         outstr = (
             f"Extinction Curves '{self.name}': {self.title}\n"
-            f"  wave_unit: {self.read_kwargs['wave_unit']}\n"
+            f"{self._format_units('wave_unit')}"
             f"  Templates: {self._items!s}"
         )
         return outstr
