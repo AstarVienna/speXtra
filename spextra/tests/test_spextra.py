@@ -10,8 +10,9 @@ import astropy.units as u
 from astropy.constants import c
 from synphot import SpectralElement, SourceSpectrum, units
 
-from spextra import Spextrum, Passband, spextra_database
-from spextra.exceptions import SpextraError, NotInLibraryError
+from spextra import Spextrum, Passband, SpecLibrary, spextra_database
+from spextra.containers import NAME_REGEX, SpectrumContainer
+from spextra.exceptions import ConstructorError, SpextraError, NotInLibraryError
 
 spextra_database.data_dir = Path(__file__).parent.parent.parent / "database"
 assert spextra_database.data_dir.exists()
@@ -31,6 +32,32 @@ def black_body_spectrum():
     # Note: used to be Spextrum.black_body_spectrum(filter_curve="g") in a very
     #       old version...
     return Spextrum.black_body_spectrum(filter_curve="SLOAN/SDSS.z")
+
+
+@pytest.mark.parametrize("name", [
+    "brown/IRAS08572+3915",
+    "irtf/M1+III",
+    "etc/marcs/p/t4000_z+0.00",
+    "etc/marcs/s/t4000_g+0.0_m1.0_z+0.00",
+])
+def test_spectrum_name_with_plus(name):
+    spectrum = SpectrumContainer(name)
+    library, basename = name.rsplit("/", 1)
+    assert spectrum.library.name == library
+    assert spectrum.basename == basename
+    assert spectrum.is_in_library
+
+
+def test_spectrum_names_in_database():
+    for library in spextra_database["libraries"]:
+        for basename in SpecLibrary(library):
+            name = f"{library}/{basename}"
+            assert NAME_REGEX.fullmatch(name), name
+
+
+def test_plus_in_library_name_is_invalid():
+    with pytest.raises(ConstructorError):
+        SpectrumContainer("brown+/IRAS08572+3915")
 
 
 def test_make_passband_no_file():
