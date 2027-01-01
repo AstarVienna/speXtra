@@ -11,6 +11,7 @@ from types import SimpleNamespace
 
 import pytest
 import requests
+from astropy.io.votable.exceptions import E19
 
 from spextra import Passband, downloads, spextra_database
 from spextra.configuration import config
@@ -127,6 +128,24 @@ class TestDownloadSVOFilter:
         with pytest.raises(SpextraError, match="not found"):
             Passband("Bogus/Bogus.X")
         assert fake_remote.requests == ["Bogus/Bogus.X"]
+
+    def test_unknown_filter_is_not_cached(self, fake_remote, empty_cache):
+        name = "Bogus/Bogus.X"
+        with pytest.raises(ValueError):
+            downloads.download_svo_filter(name)
+        assert not (empty_cache / "svo" / name).exists()
+
+        # Filter was added to the SVO in the meantime.
+        fake_remote.svo_filters[name] = fake_remote.svo_filters[SVO_FILTER]
+        wave, _ = downloads.download_svo_filter(name)
+        assert len(wave) > 0
+        assert fake_remote.requests == [name, name]
+
+    def test_unreadable_reply_is_not_cached(self, fake_remote, empty_cache):
+        fake_remote.svo_filters[SVO_FILTER] = b"<html>Maintenance</html>"
+        with pytest.raises(E19):  # not a VOTable
+            downloads.download_svo_filter(SVO_FILTER)
+        assert not (empty_cache / "svo" / SVO_FILTER).exists()
 
 
 @pytest.mark.webtest

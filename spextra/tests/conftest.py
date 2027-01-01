@@ -156,7 +156,8 @@ class FakeRemote:
                                  lambda waves: 3.6e-9 * (waves / 5500)**-3))
 
         # The SVO doesn't use an error status code for unknown filters.
-        self.svo_error = (SVO_FILTER_DIR / "None" / "None.None").read_bytes()
+        error_file = PATH_HERE / "mocks" / "svo_not_found.xml"
+        self.svo_error = error_file.read_bytes()
         self.svo_filters = {
             "SLOAN/SDSS.g": (SVO_FILTER_DIR / "SLOAN" / "SDSS.z").read_bytes(),
         }
