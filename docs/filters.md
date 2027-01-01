@@ -15,7 +15,7 @@ kernelspec:
 # Filters
 
 Most of the filters available to `speXtra` are downloaded from
-the `SVO database <http://svo2.cab.inta-csic.es/theory/fps/>`. However, many other
+the `SVO database <https://svo2.cab.inta-csic.es/theory/fps/>`. However, many other
 system are not included in that database so a few (at the moment) are included in the database.
 
 To list the filter systems included in the database
@@ -53,7 +53,7 @@ filt.plot()
 All methods in ::class::`Spextrum` that require to provide a filter name, can be used in either way,
 using the full name or just a shortcut.
 
-For a full list of the filters available to `spextra` please visit the [SVO](http://svo2.cab.inta-csic.es/theory/fps/)
+For a full list of the filters available to `spextra` please visit the [SVO](https://svo2.cab.inta-csic.es/theory/fps/)
 
 Additionally below you can find the filter systems for prospective ELT instruments and others not
 available at the SVO
