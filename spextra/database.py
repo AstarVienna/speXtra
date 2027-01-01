@@ -11,7 +11,7 @@ import yaml
 from astar_utils import NestedMapping
 
 from .downloads import fetch_data_file
-from .configuration import config
+from .configuration import config, __data_dir__
 
 __all__ = ["load_yamldict", "spextra_database", "DEFAULT_DATA"]
 
@@ -82,13 +82,7 @@ class DefaultData:
         yamlfiles = ["default_filters.yml",
                      "default_spectra.yml",
                      "default_curves.yml"]
-        paths = (
-            path_local
-            if (path_local := Path(__file__).parent.parent / "database" / fname).exists()
-            else Path(fetch_data_file(fname))
-            for fname in yamlfiles
-        )
-        yamls = dict_from_yamls(*paths)
+        yamls = dict_from_yamls(*(__data_dir__ / fname for fname in yamlfiles))
 
         return cls(yamls["default_filters"],
                    yamls["default_curves"],
@@ -96,13 +90,12 @@ class DefaultData:
 
 
 def load_yamldict(filename: str) -> dict:
-    """Fetch YAML file from database and load contents into dict."""
-    filepath_local = Path(__file__).parent.parent / "database" / filename
-    if filepath_local.exists():
-        filepath = filepath_local
-    else:
-        filepath = fetch_data_file(filename, progressbar=True)
-    with open(filepath, encoding="utf-8") as file:
+    """
+    Load contents of YAML file from database into dict.
+
+    These files are part of the package, so this never needs a download.
+    """
+    with (__data_dir__ / filename).open(encoding="utf-8") as file:
         yamldict = yaml.safe_load(file)
     return yamldict
 

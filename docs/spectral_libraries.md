@@ -36,91 +36,91 @@ Below you can find a detailed description of each library.
 
 ## A Library of Reference Stars
 
-```{literalinclude} ../database/libraries/ref/index.yml
+```{literalinclude} ../spextra/data/libraries/ref/index.yml
 :language: yaml
 ```
 
 ## The Kinney-Calzetti Spectral Atlas of Galaxies
 
-```{literalinclude} ../database/libraries/kc96/index.yml
+```{literalinclude} ../spextra/data/libraries/kc96/index.yml
 :language: yaml
 ```
 
 ## Pickles Stellar Library
 
-```{literalinclude} ../database/libraries/pickles/index.yml
+```{literalinclude} ../spextra/data/libraries/pickles/index.yml
 :language: yaml
 ```
 
 ## SDSS galaxy composite spectra
 
-```{literalinclude} ../database/libraries/dobos/index.yml
+```{literalinclude} ../spextra/data/libraries/dobos/index.yml
 :language: yaml
 ```
 
 ## IRTF spectral library
 
-```{literalinclude} ../database/libraries/irtf/index.yml
+```{literalinclude} ../spextra/data/libraries/irtf/index.yml
 :language: yaml
 ```
 
 ## AGN templates
 
-```{literalinclude} ../database/libraries/agn/index.yml
+```{literalinclude} ../spextra/data/libraries/agn/index.yml
 :language: yaml
 ```
 
 ## Emission line nebulae
 
-```{literalinclude} ../database/libraries/nebulae/index.yml
+```{literalinclude} ../spextra/data/libraries/nebulae/index.yml
 :language: yaml
 ```
 
 ## Galaxy SEDs from the UV to the Mid-IR
 
-```{literalinclude} ../database/libraries/brown/index.yml
+```{literalinclude} ../spextra/data/libraries/brown/index.yml
 :language: yaml
 ```
 
 ## Subset of Kurucz 1993 Models (subset)
 
-```{literalinclude} ../database/libraries/kurucz/index.yml
+```{literalinclude} ../spextra/data/libraries/kurucz/index.yml
 :language: yaml
 ```
 
 ## Supernova Legacy Survey
 
-```{literalinclude} ../database/libraries/sne/index.yml
+```{literalinclude} ../spextra/data/libraries/sne/index.yml
 :language: yaml
 ```
 
 ## Flux/Telluric standards with X-Shooter
 
-```{literalinclude} ../database/libraries/moehler/index.yml
+```{literalinclude} ../spextra/data/libraries/moehler/index.yml
 :language: yaml
 ```
 
 ## High-Resolution Spectra of Habitable Zone Planets (example)
 
-```{literalinclude} ../database/libraries/madden/index.yml
+```{literalinclude} ../spextra/data/libraries/madden/index.yml
 :language: yaml
 ```
 
 ## BOSZ Stellar Atmosphere Grid (subset) - High Resolution
 
-```{literalinclude} ../database/libraries/bosz/hr/index.yml
+```{literalinclude} ../spextra/data/libraries/bosz/hr/index.yml
 :language: yaml
 ```
 
 ## BOSZ Stellar Atmosphere Grid (subset) - Medium Resolution
 
-```{literalinclude} ../database/libraries/bosz/mr/index.yml
+```{literalinclude} ../spextra/data/libraries/bosz/mr/index.yml
 :language: yaml
 ```
 
 ## BOSZ Stellar Atmosphere Grid (subset) - Low Resolution
 
-```{literalinclude} ../database/libraries/bosz/lr/index.yml
+```{literalinclude} ../spextra/data/libraries/bosz/lr/index.yml
 :language: yaml
 ```
 
@@ -128,6 +128,6 @@ Below you can find a detailed description of each library.
 
 Additionally, the Paranal sky emission spectra is also included
 
-```{literalinclude} ../database/libraries/sky/index.yml
+```{literalinclude} ../spextra/data/libraries/sky/index.yml
 :language: yaml
 ```
