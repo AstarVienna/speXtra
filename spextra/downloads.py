@@ -63,7 +63,7 @@ retriever = pooch.create(
 )
 retriever.load_registry(config.registry_file)
 
-SVO_URL = "http://svo2.cab.inta-csic.es/theory/fps3/fps.php"
+SVO_URL = "https://svo2.cab.inta-csic.es/theory/fps3/fps.php"
 
 
 def fetch_data_file(filename: str, **kwargs) -> Path:
