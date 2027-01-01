@@ -1,6 +1,5 @@
 # -*- coding: utf-8 -*-
 """Tests for class Spextrum."""
-from pathlib import Path
 
 import pytest
 
@@ -10,23 +9,16 @@ import astropy.units as u
 from astropy.constants import c
 from synphot import SpectralElement, SourceSpectrum, units
 
-from spextra import Spextrum, Passband, spextra_database
+from spextra import Spextrum, Passband
 from spextra.exceptions import SpextraError, NotInLibraryError
 
-spextra_database.data_dir = Path(__file__).parent.parent.parent / "database"
-assert spextra_database.data_dir.exists()
 
-
-# TODO: function scope might be better to isolate tests, but check performance
-# offline seems to be about a 50% increase in runtime for function scope
-@pytest.fixture(scope="class", name="spec")
+@pytest.fixture(name="spec")
 def simple_spectrum():
     return Spextrum("kc96/s0")
 
 
-# TODO: function scope might be better to isolate tests, but check performance
-# offline seems to be about a 50% increase in runtime for function scope
-@pytest.fixture(scope="class", name="bb_spec")
+@pytest.fixture(name="bb_spec")
 def black_body_spectrum():
     # Note: used to be Spextrum.black_body_spectrum(filter_curve="g") in a very
     #       old version...
@@ -40,9 +32,10 @@ def test_make_passband_no_file():
 
 
 class TestPassbandInstances:
-    def test_alias(self):
+    def test_alias(self, fake_remote):
         passband = Passband("U")
         assert isinstance(passband, SpectralElement)
+        assert fake_remote.requests == ["filter_systems/etc/U.dat"]
 
     @pytest.mark.webtest
     def test_svo(self):
@@ -52,15 +45,15 @@ class TestPassbandInstances:
         passband = Passband("F110W")
         assert isinstance(passband, SpectralElement)
 
-    def test_database(self):
+    def test_database(self, fake_remote):
         passband = Passband("elt/micado/Y")
         assert isinstance(passband, SpectralElement)
 
-    def test_database_dash(self):
+    def test_database_dash(self, fake_remote):
         passband = Passband("elt/micado/I-long")
         assert isinstance(passband, SpectralElement)
 
-    def test_database_underscore(self):
+    def test_database_underscore(self, fake_remote):
         passband = Passband("elt/micado/H2_1-0S1")
         assert isinstance(passband, SpectralElement)
 
@@ -206,6 +199,7 @@ class TestSpextrum:
         with pytest.raises(NotInLibraryError):
             Spextrum("kc96/wrong_name")
 
+    @pytest.mark.usefixtures("fake_remote")  # for vega
     @pytest.mark.parametrize("unit", [u.mag, u.STmag, u.ABmag])
     def test_ref_spectrum_is_right(self, unit):
         sp1 = Spextrum.flat_spectrum(amplitude=10*unit)
