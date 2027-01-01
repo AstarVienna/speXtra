@@ -197,14 +197,14 @@ class Passband(SpectralElement, FilterContainer):
         -------
             New ``Passband`` instance.
         """
+        center = center.to(u.AA, equivalencies=u.spectral())
         sigma = fwhm.to(u.AA) / (2.0 * np.sqrt(2.0 * np.log(2.0)))
 
         modelclass = SpectralElement(
             Gaussian1D,
             amplitude=peak,
-            mean=center.to(u.AA),
+            mean=center,
             stddev=sigma,
-            fill_value=0.,
             **kwargs,
         )
         return cls(modelclass=modelclass)
@@ -232,14 +232,13 @@ class Passband(SpectralElement, FilterContainer):
         -------
             New ``Passband`` instance.
         """
-        center = (wmax + wmin) * 0.5
-        width = wmax - wmin
+        # Order might be reversed, e.g. if given as frequencies.
+        wmin, wmax = sorted((_angstrom_value(wmin), _angstrom_value(wmax)))
         modelclass = SpectralElement(
             Box1D,
             amplitude=transmission,
-            x_0=center.to(u.AA),
-            width=width.to(u.AA),
-            fill_value=0.,
+            x_0=(wmax + wmin) * 0.5,
+            width=wmax - wmin,
         )
         return cls(modelclass=modelclass)
 
@@ -787,10 +786,7 @@ class Spextrum(SourceSpectrum, SpectrumContainer):
         spectrum : a Spectrum
             Input spectrum scaled to the given amplitude in the given filter
         """
-        if Path(filter_curve).exists():
-            filter_curve = Passband.from_file(filename=filter_curve)
-        elif not isinstance(filter_curve, (Passband, SpectralElement)):
-            filter_curve = Passband(filter_curve)
+        filter_curve = _get_passband(filter_curve)
 
         ref_spec = self.flat_spectrum(amplitude=amplitude)
         # If no overlap (Error further down), retry with filter's waves
@@ -839,10 +835,7 @@ class Spextrum(SourceSpectrum, SpectrumContainer):
         spectrum : a Spextrum
             Input spectrum scaled to the given amplitude in the given filter.
         """
-        if Path(filter_curve).exists():
-            filter_curve = Passband.from_file(filename=filter_curve)
-        elif not isinstance(filter_curve, (Passband, SpectralElement)):
-            filter_curve = Passband(filter_curve)
+        filter_curve = _get_passband(filter_curve)
 
         if system_name.lower() in ["vega"]:
             unit = u.mag
@@ -898,27 +891,7 @@ class Spextrum(SourceSpectrum, SpectrumContainer):
 
         """
         area <<= u.cm**2
-        wmin = _angstrom_value(wmin)
-        wmax = _angstrom_value(wmax)
-
-        if filter_curve is None:
-            # this makes a bandpass out of wmin and wmax
-            try:
-                mid_point = 0.5 * (wmin + wmax)
-                width = abs(wmax - wmin)
-                filter_curve = SpectralElement(
-                    Box1D,
-                    amplitude=1,
-                    x_0=mid_point,
-                    width=width,
-                )
-            except ValueError:
-                raise ArgumentError("Please specify wmin/wmax or a filter")
-
-        elif Path(filter_curve).exists():
-            filter_curve = Passband.from_file(filename=filter_curve)
-        elif not isinstance(filter_curve, (Passband, SpectralElement)):
-            filter_curve = Passband(filter_curve)
+        filter_curve = _get_passband_or_range(filter_curve, wmin, wmax)
 
         obs = Observation(self, filter_curve)
         counts = obs.countrate(area=area)
@@ -957,20 +930,7 @@ class Spextrum(SourceSpectrum, SpectrumContainer):
         flux
 
         """
-        wmin = _angstrom_value(wmin)
-        wmax = _angstrom_value(wmax)
-
-        if filter_curve is None:
-            # this makes a bandpass out of wmin and wmax
-            try:
-                filter_curve = Passband.square(wmin=wmin, wmax=wmax)
-            except ValueError:
-                raise ArgumentError("Please specify wmin/wmax or a filter")
-        elif Path(filter_curve).exists():
-            filter_curve = Passband.from_file(filename=filter_curve)
-        elif not isinstance(filter_curve, (Passband, SpectralElement)):
-            filter_curve = Passband(filter_curve)
-
+        filter_curve = _get_passband_or_range(filter_curve, wmin, wmax)
         flux = Observation(self, filter_curve).effstim(flux_unit=flux_unit)
 
         return flux
@@ -1381,6 +1341,35 @@ def _read_spec(fname, fmt, **kwargs):
         return read_ascii_spec(str(fname), **kwargs)
     else:
         raise SpextraError("invalid data type")
+
+
+def _get_passband(filter_curve):
+    """
+    Return passband for any of the supported ways to specify a filter.
+
+    This can be the name of a filter, the path to a file, or an instance of
+    ``Passband`` or ``SpectralElement``, which is returned as-is.
+    """
+    if filter_curve is None:
+        raise ArgumentError("Please specify a filter")
+    if isinstance(filter_curve, SpectralElement):  # includes Passband
+        return filter_curve
+    if Path(filter_curve).exists():
+        return Passband.from_file(filename=filter_curve)
+    return Passband(filter_curve)
+
+
+def _get_passband_or_range(filter_curve, wmin, wmax):
+    """Return passband for a filter, or from `wmin` to `wmax` if it's None."""
+    if filter_curve is not None:
+        return _get_passband(filter_curve)
+    if wmin is None or wmax is None:
+        raise ArgumentError("Please specify wmin/wmax or a filter")
+    return Passband.square(
+        wmin=_angstrom_value(wmin) * u.AA,
+        wmax=_angstrom_value(wmax) * u.AA,
+        transmission=1,
+    )
 
 
 def _angstrom_value(value):
