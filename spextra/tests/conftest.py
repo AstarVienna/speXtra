@@ -146,12 +146,7 @@ class FakeRemote:
 
         self.files = {}
         self.add_file("filter_systems/etc/U.dat", _make_filter(.36, .06))
-        self.add_file("filter_systems/elt/micado/Y.dat",
-                      _make_filter(1.04, .15))
-        self.add_file("filter_systems/elt/micado/I-long.dat",
-                      _make_filter(.87, .14))
-        self.add_file("filter_systems/elt/micado/H2_1-0S1.dat",
-                      _make_filter(2.12, .02))
+        self.add_file("filter_systems/etc/Y.dat", _make_filter(1.02, .1))
         curve = _make_fits("Av/E(B-V)", "extinction",
                            lambda waves: np.full_like(waves, self.EXTINCTION))
         self.add_file("extinction_curves/calzetti/starburst.fits", curve)

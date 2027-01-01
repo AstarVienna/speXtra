@@ -16,5 +16,4 @@ extinction_curves:
   calzetti  : extragalactic attenuation curves
 
 filter_systems:
-  micado : MICADO filters
-# metis  : METIS filters
+  etc : ESO ETC standard filters
