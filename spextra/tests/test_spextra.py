@@ -48,15 +48,15 @@ class TestPassbandInstances:
         assert isinstance(passband, SpectralElement)
 
     def test_database(self, fake_remote):
-        passband = Passband("elt/micado/Y")
+        passband = Passband("etc/Y")
         assert isinstance(passband, SpectralElement)
 
-    def test_database_dash(self, fake_remote):
-        passband = Passband("elt/micado/I-long")
+    def test_name_with_dash(self):
+        passband = Passband("Gemini/NIRI.Lprime-G0207w")
         assert isinstance(passband, SpectralElement)
 
-    def test_database_underscore(self, fake_remote):
-        passband = Passband("elt/micado/H2_1-0S1")
+    def test_name_with_underscore(self):
+        passband = Passband("GTC/OSIRIS.F657_filter")
         assert isinstance(passband, SpectralElement)
 
     def test_filename(self, mock_dir):
@@ -278,18 +278,16 @@ class TestSpextrum:
 
     @pytest.mark.remote_data(
         "filter_systems/etc/J.dat",
-        "filter_systems/elt/micado/J.dat",
-        "filter_systems/elt/micado/Ks.dat",
         "libraries/ref/vega.fits",
-        "libraries/ref/sunHR.fits",
+        "libraries/ref/sun.fits",
         "libraries/brown/NGC5992.dat",
     )
-    @pytest.mark.parametrize("spec_name", ["vega", "sun", "brown/NGC5992"])
+    @pytest.mark.parametrize("spec_name", ["vega", "ref/sun", "brown/NGC5992"])
     @pytest.mark.parametrize(
         "filters",
         [
-            ["2MASS/2MASS.Ks", "elt/micado/Ks"],
-            ["J", "elt/micado/J"],
+            ["2MASS/2MASS.Ks", "Paranal/HAWKI.Ks"],
+            ["J", "2MASS/2MASS.J"],
             # ["Generic/Bessell.B", "B"],
         ],
     )
