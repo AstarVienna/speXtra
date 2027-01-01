@@ -84,7 +84,7 @@ def mock_dir():
 
 @pytest.fixture(autouse=True)
 def repo_database(monkeypatch):
-    """Use the index files and spectra which are part of this repository."""
+    """Use the spectra which are part of this repository."""
     assert REPO_DATABASE.exists()
     monkeypatch.setattr(spextra_database, "data_dir", REPO_DATABASE)
 

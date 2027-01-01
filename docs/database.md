@@ -71,6 +71,6 @@ for a particular extinction curve family.
 
 ## Database contents
 
-```{literalinclude} ../database/index.yml
+```{literalinclude} ../spextra/data/index.yml
 :language: yaml
 ```

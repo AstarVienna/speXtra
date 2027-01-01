@@ -25,18 +25,18 @@ To list the names of the extinction curves included in the database
 
 ## Gordon
 
-```{literalinclude} ../database/extinction_curves/gordon/index.yml
+```{literalinclude} ../spextra/data/extinction_curves/gordon/index.yml
 :language: yaml
 ```
 
 ## Cardelli
 
-```{literalinclude} ../database/extinction_curves/cardelli/index.yml
+```{literalinclude} ../spextra/data/extinction_curves/cardelli/index.yml
 :language: yaml
 ```
 
 ## Calzetti
 
-```{literalinclude} ../database/extinction_curves/calzetti/index.yml
+```{literalinclude} ../spextra/data/extinction_curves/calzetti/index.yml
 :language: yaml
 ```

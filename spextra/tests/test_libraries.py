@@ -68,6 +68,13 @@ class TestMapping:
         assert "V.dat" in FilterSystem("etc").files
 
 
+@pytest.mark.parametrize("category", LIBRARY_CLASSES)
+def test_no_empty_libraries(subtests, category):
+    for name in spextra_database[category]:
+        with subtests.test(library=name):
+            assert len(LIBRARY_CLASSES[category](name)) > 0
+
+
 class TestUnits:
     def test_ascii(self):
         library = SpecLibrary("irtf")

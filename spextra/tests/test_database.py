@@ -1,7 +1,10 @@
 # -*- coding: utf-8 -*-
 """Tests for spextra database."""
 
+import subprocess
+import sys
 import urllib
+
 import pytest
 import yaml
 
@@ -44,6 +47,25 @@ class TestDatabase:
     def test_keys(self, key, mock_database):
         assert key in mock_database
         assert len(mock_database[key])
+
+
+def test_import_without_network(tmp_path):
+    # Needs a new process, because spextra is already imported here.
+    code = (
+        "import sys, socket, pathlib\n"
+        "def fail(*args, **kwargs):\n"
+        "    raise RuntimeError('tried to use network')\n"
+        "socket.socket.connect = socket.getaddrinfo = fail\n"
+        "sys.modules['scopesim_data'] = None\n"
+        "pathlib.Path.home = lambda: pathlib.Path(sys.argv[1])\n"
+        "import spextra\n"
+        "assert spextra.DEFAULT_DATA.filters\n"
+        "assert len(spextra.SpecLibrary('kc96'))\n"
+    )
+    result = subprocess.run(
+        [sys.executable, "-c", code, str(tmp_path)],
+        capture_output=True, text=True, check=False)
+    assert result.returncode == 0, result.stderr
 
 
 class TestDefaultData:

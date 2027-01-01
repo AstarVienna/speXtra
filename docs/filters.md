@@ -60,13 +60,13 @@ available at the SVO
 
 ## MICADO
 
-```{literalinclude} ../database/filter_systems/elt/micado/index.yml
+```{literalinclude} ../spextra/data/filter_systems/elt/micado/index.yml
 :language: yaml
 ```
 
 ## METIS
 
-```{literalinclude} ../database/filter_systems/elt/metis/index.yml
+```{literalinclude} ../spextra/data/filter_systems/elt/metis/index.yml
 :language: yaml
 ```
 
@@ -74,6 +74,6 @@ available at the SVO
 
 Also the standard filters used by the ESO Exposure Time Calculator
 
-```{literalinclude} ../database/filter_systems/etc/index.yml
+```{literalinclude} ../spextra/data/filter_systems/etc/index.yml
 :language: yaml
 ```
