@@ -9,8 +9,12 @@ import astropy.units as u
 from astropy.constants import c
 from synphot import SpectralElement, SourceSpectrum, units
 
-from spextra import Spextrum, Passband
-from spextra.exceptions import SpextraError, NotInLibraryError
+from spextra import Spextrum, Passband, ExtinctionCurve
+from spextra.exceptions import (
+    ArgumentError,
+    NotInLibraryError,
+    SpextraError,
+)
 
 
 @pytest.fixture(name="spec")
@@ -23,6 +27,12 @@ def black_body_spectrum():
     # Note: used to be Spextrum.black_body_spectrum(filter_curve="g") in a very
     #       old version...
     return Spextrum.black_body_spectrum(filter_curve="SLOAN/SDSS.z")
+
+
+@pytest.fixture(name="flat_spec")
+def flat_st_spectrum():
+    """Spectrum with the same flux (in FLAM) at all wavelengths."""
+    return Spextrum.flat_spectrum(amplitude=10*u.STmag)
 
 
 def test_make_passband_no_file():
@@ -62,6 +72,140 @@ class TestPassbandInstances:
     def test_filename(self, mock_dir):
         passband = Passband.from_file(filename=mock_dir / "Y.dat")
         assert isinstance(passband, SpectralElement)
+
+
+class TestPassbandShapes:
+    def test_gaussian(self):
+        passband = Passband.gaussian(
+            center=5500*u.AA, fwhm=100*u.AA, peak=0.8)
+        assert isinstance(passband, Passband)
+        waves = [1000, 5450, 5500, 5550, 10000] * u.AA
+        npt.assert_allclose(passband(waves), [0, 0.4, 0.8, 0.4, 0], atol=1e-9)
+
+    def test_gaussian_units(self):
+        passband = Passband.gaussian(
+            center=(5500*u.AA).to(u.THz, equivalencies=u.spectral()),
+            fwhm=10*u.nm, peak=0.8)
+        waves = [5450, 5500, 5550] * u.AA
+        npt.assert_allclose(passband(waves), [0.4, 0.8, 0.4])
+
+    def test_square(self):
+        passband = Passband.square(
+            wmin=5000*u.AA, wmax=6000*u.AA, transmission=0.8)
+        assert isinstance(passband, Passband)
+        waves = [1000, 4999, 5001, 5500, 5999, 6001, 10000] * u.AA
+        npt.assert_allclose(passband(waves), [0, 0, 0.8, 0.8, 0.8, 0, 0])
+
+    @pytest.mark.parametrize("unit", [u.um, u.THz])
+    def test_square_units(self, unit):
+        # Note: the minimum wavelength is the maximum frequency.
+        limits = ([5000, 6000] * u.AA).to(unit, equivalencies=u.spectral())
+        passband = Passband.square(limits.min(), limits.max(), 0.8)
+        waves = [4999, 5001, 5999, 6001] * u.AA
+        npt.assert_allclose(passband(waves), [0, 0.8, 0.8, 0])
+
+
+@pytest.mark.parametrize("instance", [
+    lambda path: Passband.gaussian(5500*u.AA, 100*u.AA, 1),
+    lambda path: Passband.from_vectors([5000, 6000], [1, 1]),
+    lambda path: Passband.from_file(path, wave_unit="um"),
+    lambda path: ExtinctionCurve.from_vectors([5000, 6000], [3, 3]),
+    lambda path: ExtinctionCurve.from_file(str(path), wave_unit="um"),
+])
+def test_repr_without_name(instance, mock_dir):
+    instance = instance(mock_dir / "Y.dat")
+    assert type(instance).__name__ in repr(instance)
+
+
+class TestFilterArguments:
+    """Test the different ways of specifying a filter for all methods."""
+
+    METHODS = {
+        "get_magnitude": {},
+        "scale_to_magnitude": {"amplitude": 15*u.ABmag},
+        "photons_in_range": {},
+        "get_flux": {},
+    }
+
+    @pytest.fixture(params=METHODS)
+    def method(self, request, flat_spec):
+        """Return callable which only needs the `filter_curve` argument."""
+        def _method(filter_curve):
+            result = getattr(flat_spec, request.param)(
+                filter_curve=filter_curve, **self.METHODS[request.param])
+            if isinstance(result, Spextrum):
+                return result(5500*u.AA).value
+            return result.value
+        return _method
+
+    @pytest.fixture
+    def filter_file(self, tmp_path):
+        path = tmp_path / "box.dat"
+        waves = np.arange(5000, 6001, 10)
+        np.savetxt(path, np.c_[waves, np.full_like(waves, 0.8, dtype=float)])
+        return path
+
+    def test_instance(self, method):
+        name = "SLOAN/SDSS.rprime_filter"
+        passband = Passband(name)
+        element = SpectralElement(passband.model)
+        npt.assert_allclose(method(passband), method(name))
+        npt.assert_allclose(method(element), method(name))
+
+    def test_filename(self, method, filter_file):
+        expected = method(Passband.from_file(filter_file))
+        npt.assert_allclose(method(filter_file), expected)
+        npt.assert_allclose(method(str(filter_file)), expected)
+
+    def test_raises_without_filter(self, method):
+        with pytest.raises(ArgumentError, match="specify"):
+            method(None)
+
+    @pytest.mark.parametrize("name", ["black_body_spectrum", "powerlaw"])
+    def test_constructors(self, name):
+        passband = Passband.square(5000*u.AA, 6000*u.AA, 1)
+        spec = getattr(Spextrum, name)(
+            amplitude=15*u.ABmag, filter_curve=passband)
+        mag = spec.get_magnitude(passband)
+        npt.assert_allclose(mag.value, 15)
+        assert "Passband" in repr(spec)
+
+        with pytest.raises(ArgumentError, match="specify"):
+            getattr(Spextrum, name)()
+
+
+class TestWavelengthRange:
+    @pytest.mark.parametrize("limits", [
+        (5000, 6000),
+        (6000, 5000),
+        (5000*u.AA, 6000*u.AA),
+        (0.5*u.um, 0.6*u.um),
+    ])
+    def test_get_flux(self, flat_spec, limits):
+        flux = flat_spec.get_flux(*limits)
+        expected = flat_spec(5500*u.AA, flux_unit=units.FLAM)
+        assert flux.unit == units.FLAM
+        npt.assert_allclose(flux.value, expected.value, rtol=1e-3)
+
+    @pytest.mark.parametrize("limits", [
+        (5000, 6000),
+        (6000, 5000),
+        (5000*u.AA, 6000*u.AA),
+        (0.5*u.um, 0.6*u.um),
+    ])
+    def test_photons_in_range(self, flat_spec, limits):
+        counts = flat_spec.photons_in_range(*limits, area=2*u.cm**2)
+        waves = np.linspace(5000, 6000, 1001) * u.AA
+        expected = 2 * np.trapezoid(flat_spec(waves).value, waves.value)
+        npt.assert_allclose(counts.value, expected, rtol=1e-3)
+
+    @pytest.mark.parametrize("method", ["get_flux", "photons_in_range"])
+    @pytest.mark.parametrize("limits", [
+        {}, {"wmin": 5000}, {"wmax": 6000*u.AA},
+    ])
+    def test_raises_for_missing_limits(self, flat_spec, method, limits):
+        with pytest.raises(ArgumentError, match="wmin/wmax"):
+            getattr(flat_spec, method)(**limits)
 
 
 class TestSpextrumInstances:

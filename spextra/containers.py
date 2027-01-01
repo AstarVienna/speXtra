@@ -27,6 +27,7 @@ class DBFile:
        this are filters, which might be found in the SVO.
     """
 
+    name = None  # stays None if a subclass is created from a model or data
     library = None  # necessary to avoid access before init ran (REALLY??)
     _subclass_str = "DBFile"
     _subclass_library = Library
@@ -96,6 +97,8 @@ class DBFile:
         self.path.unlink()
 
     def __repr__(self) -> str:
+        if self.name is None:
+            return super().__repr__()
         return f"{self.__class__.__name__}({self.name!r})"
 
     def __str__(self) -> str:
