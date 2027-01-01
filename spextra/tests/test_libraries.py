@@ -10,6 +10,7 @@ from spextra import (
     SpecLibrary,
     spextra_database,
 )
+from spextra.downloads import retriever
 from spextra.exceptions import ConstructorError, UnitError
 from spextra.libraries import Library
 
@@ -73,6 +74,16 @@ def test_no_empty_libraries(subtests, category):
     for name in spextra_database[category]:
         with subtests.test(library=name):
             assert len(LIBRARY_CLASSES[category](name)) > 0
+
+
+@pytest.mark.parametrize("category", LIBRARY_CLASSES)
+def test_all_files_in_registry(subtests, category):
+    """Files which are not in the registry can't be downloaded."""
+    for name in spextra_database[category]:
+        with subtests.test(library=name):
+            library = LIBRARY_CLASSES[category](name)
+            files = {f"{library.path}/{file}" for file in library.files}
+            assert not files - retriever.registry.keys()
 
 
 class TestUnits:
