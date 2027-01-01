@@ -101,6 +101,25 @@ def download_file(remote_url, local_name):
     return file
 
 
+def _read_svo_filter(path):
+    """Return wavelength and transmission columns of an SVO filter file."""
+    from astropy.table import Table
+
+    tbl = Table.read(path, format="votable")
+    return tbl["Wavelength"], tbl["Transmission"]
+
+
+def _download_valid_svo_filter(url, output_file, pooch_instance):
+    """Download SVO filter and make sure it's readable (pooch downloader).
+
+    The SVO doesn't use an HTTP error status for unknown filters, but replies
+    with a file that contains no data. Raising an error for those here prevents
+    pooch from moving the (temporary) `output_file` to the cache.
+    """
+    pooch.HTTPDownloader()(url, output_file, pooch_instance)
+    _read_svo_filter(output_file)
+
+
 def download_svo_filter(filter_name):
     """
     Query the SVO service for the transmittance of a given filter.
@@ -108,7 +127,8 @@ def download_svo_filter(filter_name):
     The filter is looked for, in order, in ScopeSim_Data, the package's bundled
     data, and the local download cache. Only if it is found nowhere is it
     downloaded from SVO and stored in the write cache. SVO curves are static,
-    so an existing copy is always trusted.
+    so an existing copy is always trusted. Replies that don't contain a filter
+    curve are not stored.
 
     Parameters
     ----------
@@ -120,9 +140,12 @@ def download_svo_filter(filter_name):
     -------
     wave, trans
         Wavelength and transmission columns of the filter curve.
-    """
-    from astropy.table import Table
 
+    Raises
+    ------
+    ValueError
+        Raised if the SVO doesn't know the filter.
+    """
     # Relative path that is correct on every platform, e.g.
     # "svo/Paranal/HAWKI.Ks". The home cache is a valid read location for SVO
     # (that is where downloads land), so include it here.
@@ -137,9 +160,9 @@ def download_svo_filter(filter_name):
         origin = f"{SVO_URL}?ID={filter_name}"
         local_path = Path(
             pooch.retrieve(
-                origin, known_hash=None, fname=target.name, path=target.parent
+                origin, known_hash=None, fname=target.name, path=target.parent,
+                downloader=_download_valid_svo_filter,
             )
         )
 
-    tbl = Table.read(local_path, format="votable")
-    return tbl["Wavelength"], tbl["Transmission"]
+    return _read_svo_filter(local_path)
