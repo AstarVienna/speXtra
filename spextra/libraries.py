@@ -3,7 +3,6 @@
 
 import warnings
 import shutil
-from pathlib import Path
 from collections.abc import Mapping
 
 from synphot.units import validate_unit
@@ -106,11 +105,16 @@ class Library(Mapping):
             return "ascii"
         return self.file_extension
 
+    def _get_unit_str(self, key: str) -> str:
+        """Return `key` from ``read_kwargs`` for use in ``__str__``."""
+        # FITS files store the units themselves, see _get_read_kwargs().
+        return str(self.read_kwargs.get(key, "defined in FITS files"))
+
     def download_all(self) -> None:
         """Download the whole library."""
         # database = Database()
-        for key in self:
-            spextra_database.fetch(Path(self.name, key))
+        for file in self.files:
+            spextra_database.fetch(f"{self.path}/{file}")
 
     def clear_cache(self) -> None:
         """Remove local copies of all files in the library."""
@@ -207,8 +211,8 @@ class SpecLibrary(Library):
         outstr = (
             f"Spectral Library '{self.name}': {self.title}\n"
             f"  spectral coverage: {', '.join(self.spectral_coverage)}\n"
-            f"  wave_unit: {self.read_kwargs['wave_unit']}\n"
-            f"  flux_unit: {self.read_kwargs['flux_unit']}\n"
+            f"  wave_unit: {self._get_unit_str('wave_unit')}\n"
+            f"  flux_unit: {self._get_unit_str('flux_unit')}\n"
             f"  Templates: {', '.join(self.keys())}"
         )
         return outstr
@@ -293,7 +297,7 @@ class FilterSystem(Library):
         outstr = (
             f"Filter system '{self.name}': {self.title}\n"
             f"  spectral coverage: {', '.join(self.spectral_coverage)}\n"
-            f"  wave_unit: {self.read_kwargs['wave_unit']}\n"
+            f"  wave_unit: {self._get_unit_str('wave_unit')}\n"
             f"  filters: {', '.join(filters)}"
         )
         return outstr
@@ -349,7 +353,7 @@ class ExtCurvesLibrary(Library):
         """Return str(self)."""
         outstr = (
             f"Extinction Curves '{self.name}': {self.title}\n"
-            f"  wave_unit: {self.read_kwargs['wave_unit']}\n"
+            f"  wave_unit: {self._get_unit_str('wave_unit')}\n"
             f"  Templates: {self._items!s}"
         )
         return outstr
